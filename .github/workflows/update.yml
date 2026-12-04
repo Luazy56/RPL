@@ -24,6 +24,7 @@ jobs:
           THESTATS_API_KEY: ${{ secrets.THESTATS_API_KEY }}
       - run: mkdir site && cp index.html data.json site/
       - run: python3 rpl-auto-site/scripts/news.py
+      - run: python3 rpl-auto-site/scripts/account.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
