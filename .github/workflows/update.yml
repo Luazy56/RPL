@@ -19,7 +19,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/fetch.py
+      - run: python3 rpl-auto-site/scripts/fetch.py
         env:
           THESTATS_API_KEY: ${{ secrets.THESTATS_API_KEY }}
       - run: mkdir site && cp index.html data.json site/
