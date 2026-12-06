@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Sports Channels</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Video Background */
+        #videoBackground {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        #videoOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.15);
+            z-index: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #ffffff;
+            min-height: 100vh;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+            text-align: center;
+            font-size: clamp(28px, 4vw, 42px);
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        button {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #ffffff;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin: 8px 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .welcome {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            text-align: center;
+        }
+
+        .welcome h3 {
+            margin-bottom: 8px;
+        }
+
+        /* Main Grid - Split Screen */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .left-panel, .right-panel {
+            min-width: 0;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Video Channels Card */
+        .channels-card {
+            padding: 0;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .channels-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .channels-list {
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: calc(100vh - 160px);
+        }
+
+        /* Channel Video Containers - GLOW CYCLING HERE */
+        .channel-video-container {
+            margin-bottom: 20px;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        .channel-video-container:last-child {
+            margin-bottom: 0;
+        }
+
+        .channel-video-container::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            z-index: -1;
+            opacity: 0.6;
+            filter: blur(10px);
+            transition: opacity 0.8s ease, background 0.8s ease;
+        }
+
+        .channel-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .channel-video {
+            width: 100%;
+            height: 220px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+            position: relative;
+        }
+
+        .video-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .video-error {
+            background: #2d1a1a;
+            color: #ff6b6b;
+        }
+
+        .channel-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .channel-controls button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 13px;
+            min-width: 100px;
+            margin: 0;
+        }
+
+        .show-btn {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+        }
+
+        .hide-btn {
+            background: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%);
+        }
+
+        .reload-btn {
+            background: linear-gradient(135deg, #ff9a00 0%, #ff6a00 100%);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* League Table Card */
+        .table-card {
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tabs for Standings/Scorers/Matches */
+        .table-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 12px 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.02);
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.6);
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 8px 8px 0 0;
+            margin: 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255,255,255,0.08);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .tab-btn.active {
+            color: #ffffff;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+
+        .table-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            background: rgba(255,255,255,0.03);
+        }
+
+        .table-header-row h3 {
+            margin: 0;
+            font-size: 18px;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+        }
+
+        .league-selector {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3);
+            color: white;
+            font-size: 13px;
+            min-width: 180px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #00c6fb 0%, #005bea 100%);
+            width: auto;
+            padding: 10px 20px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .table-container {
+            flex: 1;
+            overflow-x: auto;
+            overflow-y: auto;
+            padding: 15px;
+        }
+
+        /* Scorers Table */
+        .scorers-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .scorers-table th,
+        .scorers-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .scorers-table th {
+            background: rgba(255,255,255,0.06);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.7);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .scorers-table tr:hover td {
+            background: rgba(255,255,255,0.04);
+        }
+
+        .scorers-table .pos { width: 35px; font-weight: 700; font-size: 13px; }
+        .scorers-table .player { text-align: left; min-width: 180px; font-weight: 600; }
+        .scorers-table .team { display: flex; align-items: center; gap: 8px; text-align: left; justify-content: flex-start; min-width: 140px; }
+        .scorers-table .team-crest { width: 24px; height: 24px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .scorers-table .stat { font-variant-numeric: tabular-nums; font-size: 12px; }
+        .scorers-table .goals { font-weight: 700; color: #FFD700; }
+
+        /* Matches Table */
+        .matches-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .matches-table th,
+        .matches-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .matches-table th {
+            background: rgba(255,255,255,0.06);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.7);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .matches-table tr:hover td {
+            background: rgba(255,255,255,0.04);
+        }
+
+        .matches-table .match-date { min-width: 160px; text-align: left; }
+        .matches-table .match-teams { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 200px; }
+        .matches-table .team-crest { width: 24px; height: 24px; object-fit: contain; }
+        .matches-table .vs { color: rgba(255,255,255,0.5); font-weight: 300; }
+        .matches-table .status { text-transform: uppercase; font-size: 11px; }
+        .matches-table .status-SCHEDULED { color: #2196F3; }
+        .matches-table .status-LIVE { color: #f44336; font-weight: 700; }
+        .matches-table .status-FINISHED { color: #4CAF50; }
+
+        .pl-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .pl-table th,
+        .pl-table td {
+            padding: 8px 6px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .pl-table th {
+            background: rgba(255,255,255,0.06);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.7);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .pl-table tr:hover td {
+            background: rgba(255,255,255,0.04);
+        }
+
+        .pl-table .pos {
+            width: 35px;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .pl-table .team {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+            justify-content: flex-start;
+            min-width: 160px;
+        }
+
+        .pl-table .team-crest {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .pl-table .team-name {
+            font-weight: 600;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pl-table .stat {
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+        }
+
+        .pl-table .gd-positive { color: #4CAF50; }
+        .pl-table .gd-negative { color: #f44336; }
+        .pl-table .gd-zero { color: rgba(255,255,255,0.5); }
+
+        .pl-table .form {
+            display: flex;
+            gap: 2px;
+        }
+
+        .pl-table .form span {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .form-W { background: #4CAF50; color: #fff; }
+        .form-D { background: #FFC107; color: #1a1a2e; }
+        .form-L { background: #f44336; color: #fff; }
+
+        .pl-table tr:nth-child(-n+4) .pos { color: #FFD700; }
+        .pl-table tr:nth-child(5) .pos { color: #87CEEB; }
+        .pl-table tr:nth-child(6) .pos { color: #DDA0DD; }
+        .pl-table tr:nth-last-child(-n+3) .pos { color: #ff6b6b; }
+
+        .table-legend {
+            display: flex;
+            gap: 12px;
+            padding: 12px 15px;
+            flex-wrap: wrap;
+            font-size: 11px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        /* Video controls */
+        .video-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+
+        .video-controls:hover {
+            opacity: 1;
+        }
+
+        .video-controls button {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            z-index: 1001;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success { background: #4CAF50; }
+        .toast.error { background: #f44336; }
+        .toast.info { background: #2196F3; }
+        .toast.warning { background: #FF9800; }
+
+        /* Device info */
+        .device-info {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4CAF50;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .loading-spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #2575fc;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 15px; }
+            h1 { font-size: 24px; }
+            .channel-video { height: 180px; }
+            .channel-controls button { min-width: 90px; padding: 7px; font-size: 11px; }
+            .toast { left: 10px; right: 10px; transform: translateY(-150%); }
+            .toast.show { transform: translateY(0); }
+            .pl-table { font-size: 11px; }
+            .pl-table th, .pl-table td { padding: 6px 3px; }
+            .pl-table .team { min-width: 130px; gap: 6px; }
+            .pl-table .team-crest { width: 20px; height: 20px; }
+            .video-controls { bottom: 10px; right: 10px; }
+            .table-header-row { flex-direction: column; align-items: stretch; }
+            .table-header-row select, .table-header-row button { width: 100%; }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Authentication Styles (SIMPLE) */
+        .auth-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .auth-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .auth-buttons button {
+            width: auto;
+            padding: 8px 16px;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+        }
+
+        .btn-register {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+        }
+
+        .user-menu {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .auth-container.authenticated .auth-buttons {
+            display: none;
+        }
+
+        .auth-container.authenticated .user-menu {
+            display: flex;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+        }
+
+        .user-email {
+            font-size: 13px;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* Profile Slide Panel (Right Side) */
+        .profile-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            max-width: 100vw;
+            height: 100vh;
+            background: rgba(20, 20, 30, 0.98);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .profile-panel.open {
+            right: 0;
+        }
+
+        .profile-panel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(2px);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .profile-panel-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+
+        .profile-header h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #fff;
+        }
+
+        .profile-close {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px;
+            width: auto;
+            line-height: 1;
+        }
+
+        .profile-close:hover {
+            color: #fff;
+        }
+
+        .profile-tabs {
+            display: flex;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0 12px;
+            flex-shrink: 0;
+            overflow-x: auto;
+        }
+
+        .profile-tab {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .profile-tab:hover {
+            color: #fff;
+        }
+
+        .profile-tab.active {
+            color: #fff;
+            border-bottom-color: #6a11cb;
+        }
+
+        .profile-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .profile-view.hidden {
+            display: none;
+        }
+
+        /* Team list in profile */
+        .profile-team-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .profile-team-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .profile-team-crest {
+            width: 36px;
+            height: 36px;
+            object-fit: contain;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+
+        .profile-team-crest-large {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .profile-team-header {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .profile-team-header h2 {
+            margin: 0 0 6px 0;
+            font-size: 18px;
+        }
+
+        .profile-team-header p {
+            margin: 3px 0;
+            opacity: 0.8;
+            font-size: 13px;
+        }
+
+        .profile-team-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .profile-btn-view, .profile-btn-remove, .profile-btn-add {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+        }
+
+        .profile-btn-remove {
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+        }
+
+        .profile-btn-add {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+        }
+
+        /* Search */
+        .profile-search {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .profile-search input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .profile-search button {
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .profile-team-search-result {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .profile-team-search-result .profile-team-crest {
+            width: 32px;
+            height: 32px;
+        }
+
+        /* Standing card */
+        .profile-standing-card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .profile-standing-card h3 {
+            margin: 0 0 12px 0;
+            color: #fff;
+            font-size: 15px;
+        }
+
+        .standing-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .standing-stats .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            text-align: center;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            opacity: 0.6;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .stat-value.positive { color: #4CAF50; }
+        .stat-value.negative { color: #f44336; }
+
+        /* Match items */
+        .profile-match-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .profile-match-date {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .profile-match-teams {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .profile-match-crest {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .profile-match-teams .score {
+            font-weight: 700;
+            font-size: 14px;
+            color: #FFD700;
+        }
+
+        .profile-match-teams .vs {
+            opacity: 0.5;
+            font-weight: 300;
+        }
+
+        .profile-match-status {
+            align-self: flex-start;
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .profile-match-status.status-SCHEDULED { background: rgba(33, 150, 243, 0.2); color: #2196F3; }
+        .profile-match-status.status-LIVE { background: rgba(244, 67, 54, 0.2); color: #f44336; font-weight: 700; }
+        .profile-match-status.status-FINISHED { background: rgba(76, 175, 80, 0.2); color: #4CAF50; }
+        .profile-match-status.status-POSTPONED { background: rgba(255, 152, 0, 0.2); color: #FF9800; }
+        .profile-match-status.status-CANCELLED { background: rgba(158, 158, 158, 0.2); color: #9E9E9E; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .profile-panel {
+                width: 100vw;
+                right: -100vw;
+            }
+        }
+
+        /* Auth Modal */
+        .auth-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-modal.show {
+            display: flex;
+        }
+
+        .auth-modal-content {
+            background: rgba(20, 20, 30, 0.95);
+            border-radius: 16px;
+            padding: 32px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: modalSlideUp 0.3s ease;
+        }
+
+        @keyframes modalSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-modal-title {
+            text-align: center;
+            margin-bottom: 24px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .auth-form-group {
+            margin-bottom: 20px;
+        }
+
+        .auth-form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .auth-input-wrapper {
+            position: relative;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .auth-input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 0 3px rgba(106, 17, 203, 0.2);
+        }
+
+        .auth-input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .auth-toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0;
+            width: auto;
+        }
+
+        .auth-toggle-password:hover {
+            color: #fff;
+        }
+
+        .auth-submit {
+            width: 100%;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+        }
+
+        .auth-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(106, 17, 203, 0.4);
+        }
+
+        .auth-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .auth-switch {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .auth-switch a {
+            color: #6a11cb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .auth-switch a:hover {
+            text-decoration: underline;
+        }
+
+        .auth-error {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid rgba(244, 67, 54, 0.4);
+            color: #ff6b6b;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+            text-align: center;
+        }
+
+        .auth-error.show {
+            display: block;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .auth-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: auto;
+            line-height: 1;
+        }
+
+        .auth-close:hover {
+            color: #fff;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 15px; }
+            h1 { font-size: 24px; }
+            .channel-video { height: 180px; }
+            .channel-controls button { min-width: 90px; padding: 7px; font-size: 11px; }
+            .toast { left: 10px; right: 10px; transform: translateY(-150%); }
+            .toast.show { transform: translateY(0); }
+            .pl-table { font-size: 11px; }
+            .pl-table th, .pl-table td { padding: 6px 3px; }
+            .pl-table .team { min-width: 130px; gap: 6px; }
+            .pl-table .team-crest { width: 20px; height: 20px; }
+            .video-controls { bottom: 10px; right: 10px; }
+            .table-header-row { flex-direction: column; align-items: stretch; }
+            .table-header-row select, .table-header-row button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Video Background -->
+    <video id="videoBackground" autoplay muted loop playsinline preload="auto">
+        <source src="background.mp4" type="video/mp4">
+    </video>
+    <div id="videoOverlay"></div>
+
+    <!-- Top Bar: User Avatar + Logout (shown when logged in) -->
+    <div class="auth-container" id="authContainer">
+        <div class="user-menu">
+            <div class="user-avatar" id="userAvatar">U</div>
+            <span class="user-email" id="userEmail"></span>
+            <button class="btn-logout" id="logoutBtn" onclick="app.handleLogout()">Logout</button>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <!-- Main App Content -->
+    <div class="container">
+        <h1>⚽ Live Sports Channels</h1>
+
+        <div class="welcome">
+            <h3>Welcome! 👋</h3>
+            <p><span class="status-indicator"></span> All channels are live now</p>
+            <p class="device-info" id="deviceInfo">Detecting your device...</p>
+        </div>
+
+        <!-- Split Screen Layout -->
+        <div class="main-grid">
+            <!-- LEFT PANEL: League Data (Standings/Scorers/Matches) -->
+            <div class="left-panel">
+                <div class="card table-card">
+                    <!-- Tabs -->
+                    <div class="table-tabs">
+                        <button class="tab-btn active" data-tab="standings" onclick="app.ui.switchTab('standings')">🏆 Standings</button>
+                        <button class="tab-btn" data-tab="scorers" onclick="app.ui.switchTab('scorers')">⚽ Top Scorers</button>
+                        <button class="tab-btn" data-tab="matches" onclick="app.ui.switchTab('matches')">📅 Matches</button>
+                    </div>
+
+                    <div class="table-header-row">
+                        <h3 id="tableTitle">🏆 Premier League 2026/27 Standings</h3>
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <select id="leagueSelector" class="league-selector">
+                                <!-- Populated by app.js -->
+                            </select>
+                            <button class="refresh-btn" onclick="app.ui.refreshCurrentTab()">🔄 Refresh</button>
+                        </div>
+                    </div>
+
+                    <!-- Standings View -->
+                    <div class="table-container" id="standingsView">
+                        <table class="pl-table" id="plTable">
+                            <thead>
+                                <tr>
+                                    <th class="pos">POS</th>
+                                    <th class="team">TEAM</th>
+                                    <th class="stat">PLD</th>
+                                    <th class="stat">W</th>
+                                    <th class="stat">D</th>
+                                    <th class="stat">L</th>
+                                    <th class="stat">GF</th>
+                                    <th class="stat">GA</th>
+                                    <th class="stat">GD</th>
+                                    <th class="stat">PTS</th>
+                                    <th class="stat">FORM</th>
+                                </tr>
+                            </thead>
+                            <tbody id="plTableBody">
+                                <tr>
+                                    <td colspan="11" style="text-align: center; padding: 40px;">
+                                        <div class="loading-spinner" style="margin: 0 auto 10px;"></div>
+                                        <div>Select a league and click Refresh...</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Top Scorers View -->
+                    <div class="table-container hidden" id="scorersView">
+                        <table class="scorers-table" id="scorersTable">
+                            <thead>
+                                <tr>
+                                    <th class="pos">#</th>
+                                    <th class="player">PLAYER</th>
+                                    <th class="team">TEAM</th>
+                                    <th class="stat goals">GOALS</th>
+                                    <th class="stat">ASSISTS</th>
+                                    <th class="stat">PENS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scorersTableBody">
+                                <tr>
+                                    <td colspan="6" style="text-align: center; padding: 40px;">
+                                        <div class="loading-spinner" style="margin: 0 auto 10px;"></div>
+                                        <div>Loading top scorers...</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Matches View -->
+                    <div class="table-container hidden" id="matchesView">
+                        <table class="matches-table" id="matchesTable">
+                            <thead>
+                                <tr>
+                                    <th class="match-date">DATE & TIME</th>
+                                    <th class="stat">MD</th>
+                                    <th class="match-teams">MATCH</th>
+                                    <th class="stat status">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matchesTableBody">
+                                <tr>
+                                    <td colspan="4" style="text-align: center; padding: 40px;">
+                                        <div class="loading-spinner" style="margin: 0 auto 10px;"></div>
+                                        <div>Loading upcoming matches...</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="table-legend" id="tableLegend">
+                        <div class="legend-item"><span class="legend-color" style="background: #FFD700;"></span> Champions League</div>
+                        <div class="legend-item"><span class="legend-color" style="background: #87CEEB;"></span> Europa League</div>
+                        <div class="legend-item"><span class="legend-color" style="background: #DDA0DD;"></span> Conference League</div>
+                        <div class="legend-item"><span class="legend-color" style="background: #ff6b6b;"></span> Relegation</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Video Channels -->
+            <div class="right-panel">
+                <div class="card channels-card">
+                    <div class="channels-header">
+                        <div style="display: flex; align-items: center; justify-content: center; margin: 0 0 15px 0; font-size: 18px; text-shadow: 0 1px 3px rgba(0,0,0,0.8);">
+                            <span style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></span>
+                            <span style="margin: 0 15px;">Live Channels</span>
+                            <span style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></span>
+                        </div>
+                    </div>
+                    <div class="channels-list" id="allChannelsContainer">
+                        <!-- Channels loaded by app.js -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- App Info Section -->
+        <div class="card">
+            <h3>Features</h3>
+            <ul style="text-align: left; margin-top: 10px; padding-left: 20px;">
+                <li style="margin-bottom: 8px;">Live sports streaming via iframe</li>
+                <li style="margin-bottom: 8px;">Multiple sports channels</li>
+                <li style="margin-bottom: 8px;">High quality video</li>
+                <li style="margin-bottom: 8px;">Show/hide video controls</li>
+                <li style="margin-bottom: 8px;">Auto-reload on stream error</li>
+                <li style="margin-bottom: 8px;">Channel boxes have color cycling glow</li>
+                <li style="margin-bottom: 8px;">Premier League live table (left panel)</li>
+                <li style="margin-bottom: 8px;">Full-screen video background</li>
+                <li style="margin-bottom: 8px;">Simple login: email + password</li>
+            </ul>
+        </div>
+
+        <button style="background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);" onclick="app.ui.showInfo()">ℹ️ App Info</button>
+
+        <div class="card">
+            <h3>About This App</h3>
+            <p>Enjoy live sports channels directly in your browser!</p>
+            <p style="margin-top: 10px; font-size: 14px; opacity: 0.8;">
+                <strong>Stream Source:</strong> sporrtsonline.top<br>
+                <strong>Table Data:</strong> football-data.org API (via local proxy)
+            </p>
+            <p style="font-size: 11px; opacity: 0.7; margin-top: 10px; text-align: center;">Video background plays in loop • Channel boxes have animated glow • Responsive: stacks on mobile</p>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+
+    <!-- Auth Guard: Check session on load, redirect to login if not authenticated -->
+    <script>
+        (async function checkAuth() {
+            const token = localStorage.getItem('football_auth_token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            try {
+                const res = await fetch('http://localhost:3001/auth/me', {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    credentials: 'include'
+                });
+
+                if (!res.ok) {
+                    localStorage.removeItem('football_auth_token');
+                    localStorage.removeItem('football_auth_user');
+                    window.location.href = 'login.html';
+                }
+            } catch (err) {
+                console.error('Auth check failed:', err);
+                window.location.href = 'login.html';
+            }
+        })();
+    </script>
+
+    <!-- Profile Panel (Slide from Right) -->
+    <div class="profile-panel" id="profilePanel">
+        <div class="profile-header">
+            <h2>⚽ My Favorite Teams</h2>
+            <button class="profile-close" id="profileClose" aria-label="Close profile panel">&times;</button>
+        </div>
+        <div class="profile-tabs" id="profileTabs">
+            <button class="profile-tab active" id="profileTabTeams" onclick="app.ui.switchProfileTab('teams')">⭐ My Teams</button>
+            <button class="profile-tab" id="profileTabInfo" onclick="app.ui.switchProfileTab('info')">📊 Club Info</button>
+            <button class="profile-tab" id="profileTabUpcoming" onclick="app.ui.switchProfileTab('upcoming')">📅 Upcoming</button>
+            <button class="profile-tab" id="profileTabPrevious" onclick="app.ui.switchProfileTab('previous')">📜 Previous</button>
+        </div>
+        <div class="profile-body">
+            <!-- My Teams View -->
+            <div class="profile-view" id="profileViewTeams">
+                <div class="profile-search" style="margin-bottom: 16px;">
+                    <select id="profileCompetitionSelect" style="flex: 1; padding: 10px 14px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; background: rgba(0,0,0,0.3); color: #fff; font-size: 14px;">
+                        <option value="PL">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier League</option>
+                        <option value="PD">🇪🇸 La Liga</option>
+                        <option value="BL1">🇩🇪 Bundesliga</option>
+                        <option value="SA">🇮🇹 Serie A</option>
+                        <option value="FL1">🇫🇷 Ligue 1</option>
+                        <option value="PPL">🇵🇹 Primeira Liga</option>
+                        <option value="DED">🇳🇱 Eredivisie</option>
+                    </select>
+                    <button id="profileLoadTeamsBtn" onclick="app.ui.loadAvailableTeams()" style="padding: 10px 18px; background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;">Load Teams</button>
+                </div>
+                <div id="profileAvailableTeams" style="max-height: 500px; overflow-y: auto;"></div>
+                <div id="profileTeamList"></div>
+            </div>
+
+            <!-- Club Info View -->
+            <div class="profile-view hidden" id="profileViewInfo">
+                <div id="profileTeamInfo" style="text-align:center;padding:30px;opacity:0.7;">Select a team from "My Teams" tab to view club details</div>
+            </div>
+
+            <!-- Upcoming Matches View -->
+            <div class="profile-view hidden" id="profileViewUpcoming">
+                <div id="profileUpcomingMatches" style="text-align:center;padding:30px;opacity:0.7;">Select a team from "My Teams" tab to view upcoming matches</div>
+            </div>
+
+            <!-- Previous Matches View -->
+            <div class="profile-view hidden" id="profileViewPrevious">
+                <div id="profilePreviousMatches" style="text-align:center;padding:30px;opacity:0.7;">Select a team from "My Teams" tab to view previous matches</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overlay for mobile -->
+    <div class="profile-panel-overlay" id="profilePanelOverlay" onclick="app.ui.closeProfilePanel()"></div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "sports-channels-app",
+  "version": "1.0.0",
+  "description": "Live sports channels with league tables - video background, iframe channels, glow cycling",
+  "main": "app.js",
+  "type": "module",
+  "scripts": {
+    "start": "node proxy.js",
+    "dev": "nodemon proxy.js",
+    "proxy": "powershell -ExecutionPolicy Bypass -File server.ps1"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "node-fetch": "^3.3.2",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^6.0.1"
+  },
+  "keywords": [
+    "sports",
+    "football",
+    "streaming",
+    "league-table"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
